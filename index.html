@@ -3,51 +3,289 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>نموذج محاكاة - Crash UI</title>
+  <title>محاكاة الطيارة - نسخة تجريبية</title>
   <style>
-    body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
-    .card { background: #1e293b; padding: 24px; border-radius: 16px; width: 340px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.4); }
-    .multiplier { font-size: 3rem; font-weight: bold; margin: 20px 0; color: #38bdf8; }
-    .crashed { color: #ef4444; }
-    .balance { margin-bottom: 12px; color: #cbd5e1; }
-    input { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 1rem; margin-bottom: 12px; box-sizing: border-box; }
-    button { width: 100%; padding: 12px; border: none; border-radius: 8px; font-size: 1rem; font-weight: bold; cursor: pointer; }
-    .btn-start { background: #22c55e; color: #052e16; }
-    .btn-cashout { background: #f59e0b; color: #451a03; }
-    .status { margin-top: 12px; font-size: 0.95rem; color: #94a3b8; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0b1120;
+      color: #f8fafc;
+      margin: 0;
+      padding: 16px;
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+    .app { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 14px; }
+    .box {
+      background: #111827;
+      border: 1px solid #1f2937;
+      border-radius: 14px;
+      padding: 16px;
+    }
+    h2, h3 { margin: 0 0 10px; font-size: 1.05rem; }
+    label { display: block; font-size: 0.85rem; color: #94a3b8; margin-bottom: 6px; }
+    input, select, button {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      font-size: 0.95rem;
+      margin-bottom: 10px;
+    }
+    input, select { background: #0b1120; color: #fff; }
+    button { border: none; font-weight: 700; cursor: pointer; }
+    .btn-primary { background: #2563eb; color: #fff; }
+    .btn-green { background: #16a34a; color: #fff; }
+    .btn-amber { background: #d97706; color: #fff; }
+    .btn-muted { background: #334155; color: #e2e8f0; }
+    .row { display: flex; gap: 8px; }
+    .row > * { flex: 1; }
+    .wallet-badge {
+      background: #0f172a;
+      border: 1px dashed #38bdf8;
+      padding: 10px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      margin-bottom: 10px;
+    }
+    .stage {
+      position: relative;
+      height: 150px;
+      background: linear-gradient(180deg, #0f172a, #020617);
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid #1e293b;
+      margin-bottom: 10px;
+    }
+    .plane {
+      position: absolute;
+      left: 12px;
+      bottom: 12px;
+      font-size: 2rem;
+      transition: transform 0.08s linear;
+    }
+    .mult {
+      position: absolute;
+      top: 12px;
+      right: 14px;
+      font-size: 2rem;
+      font-weight: 800;
+      color: #38bdf8;
+    }
+    .crash { color: #ef4444; }
+    .note { font-size: 0.85rem; color: #94a3b8; line-height: 1.5; }
+    .history { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .chip {
+      font-size: 0.8rem;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: #1e293b;
+      border: 1px solid #334155;
+    }
+    .hidden { display: none; }
   </style>
 </head>
 <body>
-  <div class="card">
-    <div class="balance">الرصيد الوهمي: <span id="balance">1000</span> نقطة</div>
-    <div id="multiplier" class="multiplier">1.00x</div>
-    <input id="bet" type="number" value="100" min="10" />
-    <button id="actionBtn" class="btn-start">ابدأ الجولة</button>
-    <div id="status" class="status">جاهز للتجربة</div>
+  <div class="app">
+    <!-- 1. تسجيل الدخول برقم الهاتف + اختيار قناة الرمز -->
+    <div id="authBox" class="box">
+      <h2>تسجيل الدخول برقم الهاتف</h2>
+      <label>رقم الهاتف</label>
+      <input id="phoneInput" type="tel" placeholder="+967770000000 أو +971500000000" />
+      <label>قناة وصول رمز التحقق</label>
+      <select id="channelSelect">
+        <option value="SMS">رسالة نصية (SMS)</option>
+        <option value="Telegram">تيليجرام (Telegram)</option>
+        <option value="WhatsApp">واتساب (WhatsApp)</option>
+      </select>
+      <button id="sendOtpBtn" class="btn-primary">إرسال رمز التحقق (محاكاة)</button>
+
+      <div id="otpSection" class="hidden">
+        <div id="otpHint" class="note"></div>
+        <label>أدخل رمز التحقق</label>
+        <input id="otpInput" type="text" maxlength="6" placeholder="123456" />
+        <button id="verifyOtpBtn" class="btn-green">تأكيد الدخول</button>
+      </div>
+    </div>
+
+    <!-- 2. الحساب والشحن + اللعبة -->
+    <div id="mainApp" class="hidden">
+      <div class="box">
+        <div class="row" style="align-items:center;">
+          <div>
+            <div class="note">المستخدم: <strong id="userPhone"></strong></div>
+            <div>الرصيد التجريبي: <strong id="balance">0</strong> نقطة</div>
+          </div>
+          <button id="logoutBtn" class="btn-muted" style="width:auto; margin:0;">خروج</button>
+        </div>
+      </div>
+
+      <div class="box">
+        <h3>إيداع وشحن (محاكاة محفظة جيب)</h3>
+        <div class="wallet-badge">
+          رقم محفظة جيب المرجعي: <strong>685423</strong><br />
+          <span class="note">ملاحظة: التحقق الفعلي من التحويلات يتطلب ربط خادم خلفي؛ هنا يتم تأكيد شحن تجريبي فقط.</span>
+        </div>
+        <input id="depositAmount" type="number" min="10" value="200" placeholder="مبلغ الشحن" />
+        <input id="txRef" type="text" placeholder="رقم مرجع العملية (اختياري للتجربة)" />
+        <button id="depositBtn" class="btn-primary">تأكيد شحن الرصيد التجريبي</button>
+      </div>
+
+      <div class="box">
+        <h3>لعبة الطيارة (تسلسل محدد)</h3>
+        <div class="stage">
+          <div id="multDisplay" class="mult">1.00x</div>
+          <div id="plane" class="plane">✈️</div>
+        </div>
+        <div class="note" id="roundInfo">الجولة القادمة: #1</div>
+        <input id="betInput" type="number" min="10" value="50" placeholder="قيمة الرهان" />
+        <button id="playBtn" class="btn-green">إطلاق الطيارة</button>
+        <div id="gameStatus" class="note" style="margin-top:8px;">جاهز</div>
+        <div class="history" id="history"></div>
+      </div>
+    </div>
   </div>
+
   <script>
-    let balance = 1000, running = false, cashedOut = false, multiplier = 1.00, crashPoint = 1.00, timer = null, currentBet = 0;
-    const balanceEl = document.getElementById('balance'), multEl = document.getElementById('multiplier'), betEl = document.getElementById('bet'), btn = document.getElementById('actionBtn'), statusEl = document.getElementById('status');
-    function getCrashPoint() { const r = Math.random(); return Math.max(1.00, +(0.96 / (1 - r)).toFixed(2)); }
-    btn.addEventListener('click', () => {
+    // التسلسل المطلوب للجولات (1.00 يعني توقف فوري من البداية)
+    const SCRIPTED_CRASHES = [
+      1.00, // 1: توقف من أول جولة
+      3.50, // 2: مسافة متوسطة
+      1.80, // 3: مسافة أقل
+      1.00, // 4: توقف من أول جولة
+      20.00,// 5: 20
+      2.00, // 6: 2
+      1.50, // 7: 1.5
+      1.00, // 8: أقرب لـ 0 (توقف فوري)
+      2.00  // 9: 2 فقط
+    ];
+
+    let generatedOtp = '';
+    let balance = 0;
+    let roundIndex = 0;
+    let running = false;
+    let cashedOut = false;
+    let currentMult = 1.00;
+    let currentBet = 0;
+    let loopTimer = null;
+
+    const $ = (id) => document.getElementById(id);
+
+    function updateRoundLabel() {
+      $('roundInfo').textContent = `الجولة القادمة: #${roundIndex + 1}`;
+    }
+
+    function getTargetCrash(idx) {
+      return idx < SCRIPTED_CRASHES.length ? SCRIPTED_CRASHES[idx] : 1.00;
+    }
+
+    $('sendOtpBtn').addEventListener('click', () => {
+      const phone = $('phoneInput').value.trim();
+      if (phone.length < 7) return alert('أدخل رقم هاتف صحيح.');
+      const channel = $('channelSelect').value;
+      generatedOtp = String(Math.floor(100000 + Math.random() * 900000));
+      $('otpSection').classList.remove('hidden');
+      $('otpHint').textContent = `تمت محاكاة إرسال الرمز عبر ${channel} (رمز تجريبي للعرض فقط: ${generatedOtp})`;
+    });
+
+    $('verifyOtpBtn').addEventListener('click', () => {
+      if ($('otpInput').value.trim() !== generatedOtp) {
+        return alert('رمز التحقق غير مطابق.');
+      }
+      $('userPhone').textContent = $('phoneInput').value.trim();
+      $('authBox').classList.add('hidden');
+      $('mainApp').classList.remove('hidden');
+      updateRoundLabel();
+    });
+
+    $('logoutBtn').addEventListener('click', () => {
+      clearInterval(loopTimer);
+      running = false;
+      $('mainApp').classList.add('hidden');
+      $('authBox').classList.remove('hidden');
+      $('otpSection').classList.add('hidden');
+      $('otpInput').value = '';
+    });
+
+    $('depositBtn').addEventListener('click', () => {
+      const amt = Number($('depositAmount').value);
+      if (!amt || amt <= 0) return alert('أدخل مبلغاً صحيحاً.');
+      balance += amt;
+      $('balance').textContent = balance.toFixed(0);
+      $('gameStatus').textContent = `تم إضافة ${amt} نقطة تجريبية (مرجع محفظة جيب 685423).`;
+    });
+
+    function addChip(text) {
+      const chip = document.createElement('span');
+      chip.className = 'chip';
+      chip.textContent = text;
+      $('history').prepend(chip);
+    }
+
+    function finishRound(crashAt) {
+      clearInterval(loopTimer);
+      running = false;
+      $('multDisplay').classList.add('crash');
+      $('multDisplay').textContent = crashAt.toFixed(2) + 'x';
+      addChip(`#${roundIndex + 1}: ${crashAt.toFixed(2)}x`);
+      $('gameStatus').textContent = cashedOut
+        ? `توقفت عند ${crashAt.toFixed(2)}x (تم سحبك مسبقاً).`
+        : `توقفت الطيارة عند ${crashAt.toFixed(2)}x وخسرت الرهان.`;
+      roundIndex++;
+      updateRoundLabel();
+      $('playBtn').textContent = 'إطلاق الطيارة';
+      $('playBtn').className = 'btn-green';
+    }
+
+    $('playBtn').addEventListener('click', () => {
       if (!running) {
-        currentBet = Number(betEl.value);
-        if (currentBet <= 0 || currentBet > balance) { statusEl.textContent = 'أدخل قيمة رهان صحيحة ضمن رصيدك.'; return; }
-        balance -= currentBet; balanceEl.textContent = balance.toFixed(0);
-        multiplier = 1.00; crashPoint = getCrashPoint(); running = true; cashedOut = false;
-        multEl.classList.remove('crashed'); btn.textContent = 'سحب (Cash Out)'; btn.className = 'btn-cashout'; statusEl.textContent = 'الجولة جارية...';
-        timer = setInterval(() => {
-          multiplier = +(multiplier + 0.03).toFixed(2); multEl.textContent = multiplier.toFixed(2) + 'x';
-          if (multiplier >= crashPoint) {
-            clearInterval(timer); running = false; multEl.classList.add('crashed'); btn.textContent = 'ابدأ الجولة'; btn.className = 'btn-start';
-            statusEl.textContent = cashedOut ? `انتهت الجولة عند ${crashPoint.toFixed(2)}x (تم سحبك مسبقاً)` : `توقفت عند ${crashPoint.toFixed(2)}x`;
+        currentBet = Number($('betInput').value);
+        if (!currentBet || currentBet <= 0 || currentBet > balance) {
+          return alert('تأكد من شحن رصيد تجريبي كافٍ أولاً.');
+        }
+        balance -= currentBet;
+        $('balance').textContent = balance.toFixed(0);
+
+        const targetCrash = getTargetCrash(roundIndex);
+        running = true;
+        cashedOut = false;
+        currentMult = 1.00;
+        $('multDisplay').classList.remove('crash');
+        $('multDisplay').textContent = '1.00x';
+        $('plane').style.transform = 'translate(0px, 0px)';
+        $('playBtn').textContent = 'سحب (Cash Out)';
+        $('playBtn').className = 'btn-amber';
+        $('gameStatus').textContent = 'الطيارة في الجو...';
+
+        if (targetCrash <= 1.00) {
+          finishRound(1.00);
+          return;
+        }
+
+        const step = targetCrash >= 10 ? 0.25 : 0.05;
+        loopTimer = setInterval(() => {
+          currentMult = +(currentMult + step).toFixed(2);
+          $('multDisplay').textContent = currentMult.toFixed(2) + 'x';
+          const x = Math.min(240, (currentMult - 1) * 28);
+          const y = -Math.min(85, (currentMult - 1) * 14);
+          $('plane').style.transform = `translate(${x}px, ${y}px)`;
+
+          if (currentMult >= targetCrash) {
+            finishRound(targetCrash);
           }
-        }, 100);
+        }, 90);
       } else if (!cashedOut) {
-        cashedOut = true; const win = currentBet * multiplier; balance += win; balanceEl.textContent = balance.toFixed(0);
-        statusEl.textContent = `تم السحب عند ${multiplier.toFixed(2)}x! ربحت ${win.toFixed(0)} نقطة.`; btn.textContent = 'تم السحب'; btn.className = 'btn-start';
+        cashedOut = true;
+        const win = +(currentBet * currentMult).toFixed(0);
+        balance += win;
+        $('balance').textContent = balance.toFixed(0);
+        $('gameStatus').textContent = `تم السحب عند ${currentMult.toFixed(2)}x وربحت ${win} نقطة تجريبية.`;
+        $('playBtn').textContent = 'بانتظار نهاية الجولة...';
+        $('playBtn').className = 'btn-muted';
       }
     });
   </script>
 </body>
 </html>
+
